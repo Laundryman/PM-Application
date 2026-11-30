@@ -43,7 +43,7 @@ namespace PMApplication.Dtos
         //--------------------- Section 3 COLS ------------------------------------
         public int Cols { get; set; }
         public bool EqualCols { get; set; }
-        public int DefaultColWidth { get; set; }
+        public int? DefaultColWidth { get; set; }
         public int? HorizontalPitchCount { get; set; }
         public int? HorizontalPitchSize { get; set; }
 
