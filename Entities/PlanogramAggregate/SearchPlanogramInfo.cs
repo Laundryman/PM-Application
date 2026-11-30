@@ -27,6 +27,7 @@ namespace PMApplication.Entities.PlanogramAggregate
         public string? PlanogramPreviewSrc { get; set; }
         public int? StandId { get; set; }
         public string? StandTypeName { get; set; }
+        public string? ParentStandTypeName { get; set; }
         public string? StandName { get; set; }
         public short? StandHeight { get; set; }
         public short? StandWidth { get; set; }
