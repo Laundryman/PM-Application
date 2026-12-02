@@ -23,6 +23,9 @@ namespace PMApplication.Specifications
                     .Include(ps => ps.PlanogramParts)
                     .ThenInclude(pp => pp.PlanogramPartFacings);
 
+            if (filter.Id != null)
+                Query.AsSplitQuery();
+
         }
     }
 }
