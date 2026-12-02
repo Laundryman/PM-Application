@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
@@ -397,45 +397,7 @@ namespace PMApplication.Services
                         Report(40 + 45 * bergerieIndex++ / Math.Max(bergerieParts.Count, 1), $"Cloning part {bergerieIndex} of {bergerieParts.Count}");
                         if ((PartTypeEnum)part.Part.PartType.Id != PartTypeEnum.Accessory && part.ScratchPadId == null)
                         {
-                            PlanogramPart newPart = new PlanogramPart();
-                            newPart.Id = part.Id;
-                            newPart.PlanogramId = newPlanogram.Id;
-                            newPart.PositionX = part.PositionX;
-                            newPart.PositionY = part.PositionY;
-                            newPart.Products = part.Products;
-                            newPart.DateUpdated = DateTime.Now;
-                            newPart.DateCreated = DateTime.Now;
-                            newPart.PartStatusId = (int)PlanoItemStatusEnum.NotChanged;
-                            if (isUpdate)
-                            {
-                                newPart.PartStatusId = part.PartStatusId;
-                                newPart.Notes = part.Notes;
-                                if (newPart.PositionX == 0 && newPart.PositionY == 0)
-                                {
-                                    newPart.ScratchPadId = scratchPadId;
-                                }
-                            }
-
-                            await CreatePlanogramPart(newPart);
-                            foreach (PlanogramPartFacing partFacing in part.PlanogramPartFacings)
-                            {
-                                PlanogramPartFacing newPartFacing = new PlanogramPartFacing();
-                                newPartFacing.PlanogramId = newPlanogram.Id;
-                                newPartFacing.PlanogramPart = newPart;
-                                newPartFacing.Position = partFacing.Position;
-                                newPartFacing.ProductId = partFacing.ProductId;
-                                newPartFacing.Shade = partFacing.Shade;
-                                newPartFacing.StockCount = partFacing.StockCount;
-                                newPartFacing.FacingStatusId = (int)PlanoItemStatusEnum.NotChanged;
-
-                                if (isUpdate)
-                                {
-                                    newPartFacing.FacingStatusId = partFacing.FacingStatusId;
-                                }
-                                await CreatePlanogramPartFacing(newPartFacing);
-                                newPart.PlanogramPartFacings.Add(newPartFacing);
-                            }
-                            await SavePlanogramPart(newPart);
+                            await CloneBergeriePart(part, newPlanogram, isUpdate, scratchPadId);
                         }
                     }
 
@@ -471,44 +433,7 @@ namespace PMApplication.Services
 
                         foreach (PlanogramPart part in shelf.PlanogramParts)
                         {
-                            PlanogramPart newPart = new PlanogramPart();
-                            newPart.PartId = part.PartId; 
-                            newPart.Label = part.Label;
-                            newPart.PlanogramId = newPlanogram.Id;
-                            //newPart.PlanogramShelf = newShelf;
-                            newPart.PlanogramShelfId = newShelf.Id;
-                            newPart.PositionX = part.PositionX;
-                            newPart.PositionY = part.PositionY;
-                            //need to clone the products
-                            //newPart.Products = part.Products;
-                            newPart.DateUpdated = DateTime.Now;
-                            newPart.DateCreated = DateTime.Now;
-                            newPart.PartStatusId = (int)PlanoItemStatusEnum.NotChanged;
-                            //here if a bool val set to update save it or if not don't save it.
-                            if (isUpdate)
-                            {
-                                newPart.PartStatusId = part.PartStatusId;
-                                newPart.Notes = part.Notes;
-                            }
-                            await CreatePlanogramPart(newPart);
-                            foreach (PlanogramPartFacing partFacing in part.PlanogramPartFacings)
-                            {
-                                PlanogramPartFacing newPartFacing = new PlanogramPartFacing();
-                                newPartFacing.PlanogramId = newPlanogram.Id;
-                                newPartFacing.PlanogramPartId = newPart.Id;
-                                newPartFacing.Position = partFacing.Position;
-                                newPartFacing.ProductId = partFacing.ProductId;
-                                newPartFacing.Shade = partFacing.Shade;
-                                newPartFacing.StockCount = partFacing.StockCount;
-                                newPartFacing.FacingStatusId = (int)PlanoItemStatusEnum.NotChanged;
-                                if (isUpdate)
-                                {
-                                    newPartFacing.FacingStatusId = partFacing.FacingStatusId;
-                                }
-                                await CreatePlanogramPartFacing(newPartFacing);
-                                newPart.PlanogramPartFacings.Add(newPartFacing);
-                            }
-                            await SavePlanogramPart(newPart);
+                            await CloneShelfPart(part, newPlanogram, newShelf, isUpdate);
                         }
                         await SavePlanogramShelf(newShelf);
                     }
@@ -522,23 +447,7 @@ namespace PMApplication.Services
                         (PartTypeEnum)part.Part.PartTypeId == PartTypeEnum.Glorifier && part.ScratchPadId == null ||
                         (PartTypeEnum)part.Part.PartTypeId == PartTypeEnum.Blanking && (part.ScratchPadId == null && part.PlanogramShelfId == null))
                     {
-                        PlanogramPart accessoryPart = new PlanogramPart();
-                        //accessoryPart.Part = part.Part;
-                        accessoryPart.PlanogramId = newPlanogram.Id;
-                        accessoryPart.PartId = part.PartId;
-                        accessoryPart.PositionX = part.PositionX;
-                        accessoryPart.PositionY = part.PositionY;
-                        accessoryPart.DateUpdated = DateTime.Now;
-                        accessoryPart.DateCreated = DateTime.Now;
-                        accessoryPart.Label = part.Label ?? "";
-                        accessoryPart.PartStatusId = (int)PlanoItemStatusEnum.NotChanged;
-
-                        if (isUpdate)
-                        {
-                            accessoryPart.PartStatusId = part.PartStatusId;
-                            accessoryPart.Notes = part.Notes;
-                        }
-                        await CreatePlanogramPart(accessoryPart);
+                        await CloneAccessoryPart(part, newPlanogram, isUpdate);
                     }
 
                 }
@@ -561,7 +470,106 @@ namespace PMApplication.Services
 
         }
 
+private async Task CloneBergeriePart(PlanogramPart part, Planogram newPlanogram, bool isUpdate, long? scratchPadId)
+{
+    PlanogramPart newPart = new PlanogramPart();
+    newPart.Id = part.Id;
+    newPart.PlanogramId = newPlanogram.Id;
+    newPart.PositionX = part.PositionX;
+    newPart.PositionY = part.PositionY;
+    newPart.Products = part.Products;
+    newPart.DateUpdated = DateTime.Now;
+    newPart.DateCreated = DateTime.Now;
+    newPart.PartStatusId = (int)PlanoItemStatusEnum.NotChanged;
+    if (isUpdate)
+    {
+        newPart.PartStatusId = part.PartStatusId;
+        newPart.Notes = part.Notes;
+        if (newPart.PositionX == 0 && newPart.PositionY == 0)
+        {
+            newPart.ScratchPadId = scratchPadId;
+        }
+    }
 
+    await CreatePlanogramPart(newPart);
+    foreach (PlanogramPartFacing partFacing in part.PlanogramPartFacings)
+    {
+        PlanogramPartFacing newPartFacing = new PlanogramPartFacing();
+        newPartFacing.PlanogramId = newPlanogram.Id;
+        newPartFacing.PlanogramPart = newPart;
+        newPartFacing.Position = partFacing.Position;
+        newPartFacing.ProductId = partFacing.ProductId;
+        newPartFacing.Shade = partFacing.Shade;
+        newPartFacing.ShadeId = partFacing.ShadeId ?? partFacing.Shade?.Id;
+        newPartFacing.StockCount = partFacing.StockCount;
+        newPartFacing.FacingStatusId = (int)PlanoItemStatusEnum.NotChanged;
+        if (isUpdate)
+        {
+            newPartFacing.FacingStatusId = partFacing.FacingStatusId;
+        }
+        await CreatePlanogramPartFacing(newPartFacing);
+        newPart.PlanogramPartFacings.Add(newPartFacing);
+    }
+    await SavePlanogramPart(newPart);
+}
+
+private async Task CloneShelfPart(PlanogramPart part, Planogram newPlanogram, PlanogramShelf newShelf, bool isUpdate)
+{
+    PlanogramPart newPart = new PlanogramPart();
+    newPart.PartId = part.PartId;
+    newPart.Label = part.Label;
+    newPart.PlanogramId = newPlanogram.Id;
+    newPart.PlanogramShelfId = newShelf.Id;
+    newPart.PositionX = part.PositionX;
+    newPart.PositionY = part.PositionY;
+    newPart.DateUpdated = DateTime.Now;
+    newPart.DateCreated = DateTime.Now;
+    newPart.PartStatusId = (int)PlanoItemStatusEnum.NotChanged;
+    if (isUpdate)
+    {
+        newPart.PartStatusId = part.PartStatusId;
+        newPart.Notes = part.Notes;
+    }
+    await CreatePlanogramPart(newPart);
+    foreach (PlanogramPartFacing partFacing in part.PlanogramPartFacings)
+    {
+        PlanogramPartFacing newPartFacing = new PlanogramPartFacing();
+        newPartFacing.PlanogramId = newPlanogram.Id;
+        newPartFacing.PlanogramPartId = newPart.Id;
+        newPartFacing.Position = partFacing.Position;
+        newPartFacing.ProductId = partFacing.ProductId;
+        newPartFacing.Shade = partFacing.Shade;
+        newPartFacing.ShadeId = partFacing.ShadeId ?? partFacing.Shade?.Id;
+        newPartFacing.StockCount = partFacing.StockCount;
+        newPartFacing.FacingStatusId = (int)PlanoItemStatusEnum.NotChanged;
+        if (isUpdate)
+        {
+            newPartFacing.FacingStatusId = partFacing.FacingStatusId;
+        }
+        await CreatePlanogramPartFacing(newPartFacing);
+        newPart.PlanogramPartFacings.Add(newPartFacing);
+    }
+    await SavePlanogramPart(newPart);
+}
+
+private async Task CloneAccessoryPart(PlanogramPart part, Planogram newPlanogram, bool isUpdate)
+{
+    PlanogramPart accessoryPart = new PlanogramPart();
+    accessoryPart.PlanogramId = newPlanogram.Id;
+    accessoryPart.PartId = part.PartId;
+    accessoryPart.PositionX = part.PositionX;
+    accessoryPart.PositionY = part.PositionY;
+    accessoryPart.DateUpdated = DateTime.Now;
+    accessoryPart.DateCreated = DateTime.Now;
+    accessoryPart.Label = part.Label ?? "";
+    accessoryPart.PartStatusId = (int)PlanoItemStatusEnum.NotChanged;
+    if (isUpdate)
+    {
+        accessoryPart.PartStatusId = part.PartStatusId;
+        accessoryPart.Notes = part.Notes;
+    }
+    await CreatePlanogramPart(accessoryPart);
+}
         public async Task CreatePlanogram(Planogram planogram)
         {
             try
@@ -755,6 +763,7 @@ namespace PMApplication.Services
                         newPartFacing.Position = partFacing.Position;
                         newPartFacing.ProductId = partFacing.ProductId;
                         newPartFacing.Shade = partFacing.Shade;
+                        newPartFacing.ShadeId = partFacing.ShadeId ?? partFacing.Shade?.Id;
                         newPartFacing.StockCount = partFacing.StockCount;
                         newPartFacing.FacingStatusId = partFacing.FacingStatusId;
                         CreatePlanogramPartFacing(newPartFacing);
