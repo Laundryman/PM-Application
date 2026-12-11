@@ -55,6 +55,11 @@ namespace PMApplication.Specifications
             }
 
             Query.OrderBy(p => p.PositionX).ThenBy(p => p.PositionY);
+
+            if (filter.LoadChildren)
+            {
+                Query.AsSplitQuery();
+            }
         }
 
     }
